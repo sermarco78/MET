@@ -110,7 +110,7 @@ openOv(`<div class="f"><h2>Esercizio nel blocco</h2><label>Esercizio</label><sel
 <div class="row" style="margin-top:16px"><button class="btn" onclick="svQ()">Salva</button><button class="btn o" onclick="closeOv()">Annulla</button>${QQ.id?'<button class="btn r" onclick="delQ()">Elimina</button>':''}</div></div>`)}
 function svQ(){syncQ();if(!QQ.ex)return alert('Scegli un esercizio');const B=BL(QB),i=B.es.findIndex(q=>q.id===QQ.id);if(i<0){QQ.id=uid();B.es.push(QQ)}else B.es[i]=QQ;save();closeOv();render()}
 function delQ(){if(confirm('Eliminare l\'esercizio dal blocco?')){const B=BL(QB);B.es=B.es.filter(q=>q.id!==QQ.id);save();closeOv();render()}}
-function steps(s,bid){const o=[];s.blocchi.filter(b=>!bid||b.id===bid).forEach(b=>b.es.forEach(q=>{const x=LB(q.ex);for(let g=1;g<=q.set;g++)o.push({nome:x.nome,desc:x.desc||'',link:x.link,tipo:x.tipo,att:q.att,rip:q.rip||12,dur:q.dur||0,kg:q.kg,pausa:q.pausa,sn:g,st:q.set,blocco:b.nome})}));return o}
+function steps(s,bid){const o=[];s.blocchi.filter(b=>!bid||b.id===bid).forEach(b=>b.es.forEach(q=>{const x=LB(q.ex);for(let g=1;g<=q.set;g++)o.push({nome:x.nome,desc:x.desc||'',link:x.link,tipo:x.tipo,att:q.att,rip:q.rip||12,dur:q.dur||0,kg:q.kg,pausa:q.pausa,sn:g,st:q.set,qid:q.id,blocco:b.nome})}));return o}
 /* ---- import/export scheda ---- */
 function expS(){const s=JSON.parse(JSON.stringify(S())),ids=new Set();s.blocchi.forEach(b=>b.es.forEach(q=>ids.add(q.ex)));s._lib=D.lib.filter(l=>ids.has(l.id));dl('scheda_'+s.nome+'.json',JSON.stringify(s),'application/json')}
 function addS(s){const L=s._lib;delete s._lib;s.id=uid();s.desc=s.desc||'';s.blocchi.forEach(b=>{b.id=uid();b.es.forEach(q=>{q.id=uid();if(L){const l=L.find(z=>z.id===q.ex);q.ex=l?libN(l):''}})});D.schede.push(s)}
@@ -123,7 +123,7 @@ function imp(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onloa
 else{const j=JSON.parse(r.result);(j.schede||[j]).forEach(s=>addS(mig(s)))}save();render()}catch(e){alert('File non valido')}i.value=''};r.readAsText(f)}
 /* ---- allenamento ---- */
 let R,TM,WL;const E=()=>R.x.es[R.i],el=()=>(Date.now()-R.t0)/1000;
-async function run(bid){const s=S(),es=steps(s,bid);if(!es.length)return alert('Aggiungi almeno un esercizio');const x={nome:bid?BL(bid).nome:s.nome,es};R={s:s.nome,x,i:0,kg:es[0].kg,start:Date.now(),log:es.map(e=>({nome:e.nome,sets:[],pause:0}))};
+async function run(bid){const s=S(),es=steps(s,bid);if(!es.length)return alert('Aggiungi almeno un esercizio');const x={nome:bid?BL(bid).nome:s.nome,es};R={s:s.nome,x,i:0,kg:es[0].kg,start:Date.now(),log:es.map(e=>({nome:e.nome,qid:e.qid,sets:[],pause:0}))};
 beep(1,.01,.001);try{WL=await navigator.wakeLock.request('screen')}catch(e){}$('#run').hidden=false;clearInterval(TM);TM=setInterval(tick,100);setPh('ready')}
 function setPh(p){R.ph=p;R.t0=Date.now();R.last=-1;draw()}
 const startSet=()=>setPh(E().tipo==='t'?'prep':'work');
@@ -135,17 +135,18 @@ else if(R.ph==='work'){if(e.tipo==='t'&&e.dur>0){cd(e.dur);if(t>=e.dur){endSet(e
 else if(R.ph==='rest'){cd(R.rest);if(t>=R.rest){seq([[1000,.15],[1000,.15],[1400,.4]]);vib([200,100,200]);nextSet();return}}
 upd()}
 function endSet(dur){const e=E(),l=R.log[R.i],t=e.tipo==='t';l.sets.push({rip:t?0:e.rip,kg:R.kg===''||R.kg==null?'':+R.kg,dur:t?Math.round(dur??el()):0});
-seq([[880,.12],[1100,.12],[1320,.25]]);vib(200);if(R.i===R.x.es.length-1)return finish();
+seq([[880,.12],[1100,.12],[1320,.25]]);vib(200);
 if(e.pausa>0){l.pause++;R.rest=e.pausa;setPh('rest')}else nextSet()}
-function nextSet(){const e=E(),n=R.x.es[R.i+1];R.i++;if(n.nome!==e.nome)R.kg=n.kg;setPh('ready')}
+function nextSet(){const e=E(),n=R.x.es[R.i+1];if(n&&n.qid===e.qid){R.i++;startSet()}else setPh('done')}
+function closeEx(){const n=R.x.es[R.i+1];if(!n)return finish();R.i++;R.kg=E().kg;setPh('ready')}
 function finish(){clearInterval(TM);const m={};R.log.forEach(q=>{if(!q.sets.length)return;const t=m[q.nome]=m[q.nome]||{nome:q.nome,sets:[],pause:0};t.sets.push(...q.sets);t.pause+=q.pause});const l=Object.values(m);
 if(l.length){D.log.unshift({id:uid(),data:today(),scheda:R.s,seduta:R.x.nome,min:Math.round((Date.now()-R.start)/6e4),es:l});save()}
 R=null;try{WL&&WL.release()}catch(e){}$('#run').hidden=true;if(l.length)seq([[660,.15],[880,.15],[1100,.15],[1320,.4]]);render()}
-const pz=()=>R.log.filter(q=>q.nome===E().nome).reduce((a,q)=>a+q.pause,0),stop=()=>{if(confirm('Terminare l\'allenamento? I set fatti restano nello storico.'))finish()};
+const pz=()=>R.log.filter(q=>q.qid===E().qid).reduce((a,q)=>a+q.pause,0),stop=()=>{if(confirm('Uscire dall\'allenamento? I set fatti restano nello storico.'))finish()};
 const last=n=>{for(const g of D.log){const e=g.es.find(q=>q.nome===n);if(e)return g.data+': '+e.sets.map(s=>s.dur?s.dur+' s':s.rip+(s.kg!==''?'×'+s.kg:'')).join(' · ')}return''};
 const kgs=d=>{R.kg=Math.max(0,(+R.kg||0)+d);draw()};
 function draw(){if(!R)return;const e=E(),p=R.ph,t=e.tipo==='t';$('#run').className='ov run '+(p==='work'||p==='prep'?'work':p==='rest'?'rest':'');
-let h=`<div class="row" style="justify-content:space-between;margin-top:0"><span class="m">${esc(e.blocco)} · ${R.i+1}/${R.x.es.length} set totali</span><button class="btn ${p==='ready'?'o':'w'}" onclick="stop()">Termina</button></div>`;
+let h=`<div class="row" style="justify-content:space-between;margin-top:0"><span class="m">${esc(e.blocco)} · ${R.i+1}/${R.x.es.length} set totali</span><button class="btn ${p==='ready'||p==='done'?'o':'w'}" onclick="stop()">Esci</button></div>`;
 const lab=`<div class="cen m">${esc(e.nome)} · set ${e.sn} di ${e.st} · pause fatte ${pz()}</div>`;
 if(p==='ready')h+=`<div class="mid"><h2 style="margin-top:0;font-size:26px">${esc(e.nome)}</h2><p>${esc(e.desc)}</p><p class="m">${esc(e.att)} ${vid(e)}</p>
 <p><b>Set ${e.sn} di ${e.st}</b> · ${t?(e.dur?e.dur+' s':'cronometro'):e.rip+' ripetizioni'} · pause fatte: <b>${pz()}</b></p>${last(e.nome)?`<p class="m">Ultima volta · ${esc(last(e.nome))}</p>`:''}
@@ -154,7 +155,8 @@ if(p==='ready')h+=`<div class="mid"><h2 style="margin-top:0;font-size:26px">${es
 else if(p==='prep')h+=`<div class="mid">${lab}<div class="cen">Preparati…</div><div class="big" id="big">${bigText()}</div></div>`;
 else if(p==='work')h+=t?`<div class="mid">${lab}<div class="cen">${e.dur?'Mantieni la posizione':'Cronometro'}</div><div class="big" id="big">${bigText()}</div><button class="btn w go" onclick="endSet()">Fatto</button></div>`
 :`<div class="mid">${lab}<div class="cen">Set ${e.sn} di ${e.st}</div><div class="big">${e.rip}</div><div class="cen">ripetizioni di seguito, poi premi Fatto</div></div><button class="btn w go" style="margin-top:0" onclick="endSet()">Fatto</button>`;
-else{const n2=R.x.es[R.i+1];h+=`<div class="mid"><div class="cen">Pausa n° ${pz()}</div><div class="big" id="big">${bigText()}</div><div class="cen m">${n2?'Prossimo: '+esc(n2.nome)+' · set '+n2.sn+' di '+n2.st:''}</div>
+else if(p==='done'){const n2=R.x.es[R.i+1];h+=`<div class="mid"><h2 class="cen" style="margin-top:0">Esercizio completato</h2><div class="cen m">${esc(e.nome)} · ${e.st} set fatti</div><div class="cen m">${n2?'Prossimo: '+esc(n2.nome):'Era l\'ultimo esercizio'}</div><button class="btn go" onclick="closeEx()">${n2?'Termina esercizio':'Termina allenamento'}</button></div>`}
+else{const n2=R.x.es[R.i+1];h+=`<div class="mid"><div class="cen">Pausa n° ${pz()}</div><div class="big" id="big">${bigText()}</div><div class="cen m">${n2&&n2.qid===e.qid?'Prossimo: set '+n2.sn+' di '+n2.st:(n2?'Poi: '+esc(n2.nome):'Ultima pausa')}</div>
 <div class="row" style="justify-content:center"><button class="btn w" onclick="R.rest=Math.max(5,R.rest-15)">−15 s</button><button class="btn w" onclick="R.rest+=15">+15 s</button><button class="btn w" onclick="nextSet()">Salta</button></div></div>`}
 $('#run').innerHTML=h}
 /* ---- progressi ---- */
