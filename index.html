@@ -57,7 +57,7 @@ nav button.on{color:var(--pd);font-weight:700;box-shadow:inset 0 3px 0 var(--p)}
 <script>
 const K='met_allenamento_v1',$=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MIS=['Peso','Torace','Vita','Addome','Fianchi','Braccio','Coscia','Polpaccio','Collo'],unit=m=>m==='Peso'?'kg':'cm';
+const MIS=['Peso','Torace','Vita','Addome','Fianchi','Braccio dx','Braccio sx','Avambraccio dx','Avambraccio sx','Coscia dx','Coscia sx','Polpaccio dx','Polpaccio sx','Collo'],unit=m=>m==='Peso'?'kg':'cm';
 const DEF=()=>({schede:[],lib:[],log:[],misure:{tracked:['Peso'],custom:[],rows:[]},obiettivi:[],set:{mode:'tap',auto:true},backup:0});
 let D=DEF();try{Object.assign(D,JSON.parse(localStorage.getItem(K))||{})}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){alert('Salvataggio non riuscito: spazio esaurito o navigazione privata.')}};
@@ -170,7 +170,7 @@ else{const n2=R.x.es[R.i+1];h+=`<div class="mid"><div class="cen">Pausa n° ${pz
 $('#run').innerHTML=h}
 /* ---- progressi ---- */
 const lastV=m=>{for(const r of D.misure.rows.slice().sort((a,b)=>b.d.localeCompare(a.d)))if(r.v[m]!=null)return r.v[m]};
-function vProg(){const M=D.misure,all=[...MIS,...M.custom],rows=M.rows.slice().sort((a,b)=>b.d.localeCompare(a.d)).slice(0,8);
+function vProg(){const M=D.misure,LEG=['Braccio','Coscia','Polpaccio'].filter(m=>M.tracked.includes(m)||M.rows.some(r=>r.v[m]!=null)||D.obiettivi.some(o=>o.m===m)),all=[...MIS,...LEG,...M.custom],rows=M.rows.slice().sort((a,b)=>b.d.localeCompare(a.d)).slice(0,8);
 return `<h2>Misure da seguire</h2><div class="row">`+all.map(m=>`<button class="chip ${M.tracked.includes(m)?'on':''}" onclick="trk('${m}')">${esc(m)}</button>`).join('')+`<button class="chip" onclick="addM()">+ altra</button></div>`+
 (M.tracked.length?`<h2>Nuova misurazione</h2><div class="card f"><label>Data</label><input id="m_d" type="date" value="${today()}"><div class="g2">`+M.tracked.map((m,i)=>`<div><label>${esc(m)} (${unit(m)})</label><input id="m_${i}" type="number" step="0.1" inputmode="decimal" placeholder="${lastV(m)??''}"></div>`).join('')+`</div><div class="row"><button class="btn" onclick="svM()">Salva misure</button></div></div>`:'')+
 (rows.length?'<div class="card">'+rows.map(r=>`<div class="ex"><b>${r.d}</b> <span class="m">${Object.entries(r.v).map(([k,v])=>k+' '+v+' '+unit(k)).join(' · ')}</span> <a onclick="delM('${r.id}')" style="float:right;color:#c0392b">✕</a></div>`).join('')+'</div>':'')+
