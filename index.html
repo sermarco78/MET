@@ -74,92 +74,87 @@ const vid=l=>l.link?`<a href="${esc(l.link)}" target="_blank" rel="noopener" onc
 const lst=q=>D.lib.filter(l=>l.nome.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>a.nome.localeCompare(b.nome)).map(l=>`<div class="card" onclick="libEd('${l.id}')"><b>${esc(l.nome)}</b> <span class="m">${l.tipo==='t'?'a tempo':'ripetizioni'}</span> ${vid(l)}<div class="m">${esc(l.desc)}</div></div>`).join('')||'<p class="m">Nessun esercizio: creane uno qui o direttamente dentro un set.</p>';
 const vLib=()=>`<h2>Esercizi salvati</h2><input placeholder="Cerca…" oninput="$('#ll').innerHTML=lst(this.value)"><div id="ll" style="margin-top:10px">${lst('')}</div><div class="row"><button class="btn" onclick="libEd()">+ Nuovo esercizio</button></div>`;
 let LCB;
-function libEd(id,cb){LCB=cb;const l=id?LB(id):{tipo:'r',ritmo:3};openOv(`<div class="f"><h2>${id?'Modifica':'Nuovo'} esercizio</h2><label>Nome</label><input id="l_n" value="${esc(l.nome)}"><label>Descrizione</label><textarea id="l_d" rows="3">${esc(l.desc)}</textarea><label>Link al video</label><input id="l_l" type="url" value="${esc(l.link)}" placeholder="https://…"><div class="g2"><div><label>Tipo</label><select id="l_t"><option value="r" ${l.tipo!=='t'?'selected':''}>A ripetizioni</option><option value="t" ${l.tipo==='t'?'selected':''}>A tempo (es. plank)</option></select></div><div><label>Secondi per ripetizione</label><input id="l_r" type="number" step="0.5" value="${l.ritmo||3}"></div></div><div class="row" style="margin-top:16px"><button class="btn" onclick="svL('${id||''}')">Salva</button><button class="btn o" onclick="cancL()">Annulla</button>${id?`<button class="btn r" onclick="delLib('${id}')">Elimina</button>`:''}</div></div>`)}
-function cancL(){const c=LCB;LCB=null;c?drawSet():closeOv()}
-function svL(id){const n=$('#l_n').value.trim();if(!n)return alert('Inserisci il nome');let k=$('#l_l').value.trim();if(k&&!/^https?:\/\//i.test(k))k='https://'+k;let l=D.lib.find(q=>q.id===id);if(!l)D.lib.push(l={id:uid()});Object.assign(l,{nome:n,desc:$('#l_d').value,link:k,tipo:$('#l_t').value,ritmo:+$('#l_r').value||3});save();const cb=LCB;LCB=null;closeOv();cb?cb(l.id):render()}
-function delLib(id){if(D.schede.some(s=>s.blocchi.some(b=>b.sets.some(t=>t.es.some(q=>q.ex===id)))))return alert('Questo esercizio è usato in una scheda: toglilo prima dal set.');if(confirm('Eliminare l\'esercizio?')){D.lib=D.lib.filter(l=>l.id!==id);save();closeOv();render()}}
+function libEd(id,cb){LCB=cb;const l=id?LB(id):{tipo:'r'};openOv(`<div class="f"><h2>${id?'Modifica':'Nuovo'} esercizio</h2><label>Nome</label><input id="l_n" value="${esc(l.nome)}"><label>Descrizione</label><textarea id="l_d" rows="3">${esc(l.desc)}</textarea><label>Link al video</label><input id="l_l" type="url" value="${esc(l.link)}" placeholder="https://…"><div class="g2"><div><label>Tipo</label><select id="l_t"><option value="r" ${l.tipo!=='t'?'selected':''}>A ripetizioni</option><option value="t" ${l.tipo==='t'?'selected':''}>A tempo (es. plank)</option></select></div></div><div class="row" style="margin-top:16px"><button class="btn" onclick="svL('${id||''}')">Salva</button><button class="btn o" onclick="cancL()">Annulla</button>${id?`<button class="btn r" onclick="delLib('${id}')">Elimina</button>`:''}</div></div>`)}
+function cancL(){const c=LCB;LCB=null;c?drawQ():closeOv()}
+function svL(id){const n=$('#l_n').value.trim();if(!n)return alert('Inserisci il nome');let k=$('#l_l').value.trim();if(k&&!/^https?:\/\//i.test(k))k='https://'+k;let l=D.lib.find(q=>q.id===id);if(!l)D.lib.push(l={id:uid()});Object.assign(l,{nome:n,desc:$('#l_d').value,link:k,tipo:$('#l_t').value});save();const cb=LCB;LCB=null;closeOv();cb?cb(l.id):render()}
+function delLib(id){if(D.schede.some(s=>s.blocchi.some(b=>b.es.some(q=>q.ex===id))))return alert('Questo esercizio è usato in una scheda: toglilo prima dalla scheda.');if(confirm('Eliminare l\'esercizio?')){D.lib=D.lib.filter(l=>l.id!==id);save();closeOv();render()}}
 const libN=l=>{let x=D.lib.find(q=>q.nome.toLowerCase()===l.nome.toLowerCase());if(!x){x={...l,id:uid()};D.lib.push(x)}return x.id};
-function mig(s){if(!s.sedute)return s;s.blocchi=s.sedute.map(x=>({id:x.id,nome:x.nome,desc:'',sets:x.es.map(e=>({id:uid(),giri:e.serie||1,es:[{ex:libN({nome:e.nome,desc:e.desc||'',link:'',tipo:e.tipo||'r',ritmo:e.ritmo||3}),att:e.att||'',rip:e.rip||10,dur:e.dur||0,kg:e.kg??'',pausa:e.pausa||0}]}))}));delete s.sedute;s.desc=s.desc||'';return s}
+function mig(s){if(s.sedute){s.blocchi=s.sedute.map(x=>({id:x.id,nome:x.nome,desc:'',es:x.es.map(e=>({id:uid(),ex:libN({nome:e.nome,desc:e.desc||'',link:'',tipo:e.tipo||'r'}),att:e.att||'',rip:e.rip||12,dur:e.dur||0,kg:e.kg??'',set:e.serie||1,pausa:e.pausa||0}))}));delete s.sedute;s.desc=s.desc||''}
+(s.blocchi||[]).forEach(b=>{if(b.sets){b.es=[];b.sets.forEach(t=>t.es.forEach(q=>b.es.push({id:uid(),ex:q.ex,att:q.att||'',rip:q.rip||12,dur:q.dur||0,kg:q.kg??'',set:t.giri||1,pausa:q.pausa||0})));delete b.sets}if(!b.es)b.es=[]});return s}
 /* ---- schede ---- */
 function vSchede(){const old=(D.schede.length||D.log.length)&&Date.now()-D.backup>30*864e5;
 return (old?'<div class="card m">Non fai un backup da un po\': vai in «Dati» ed esporta.</div>':'')+'<h2>Le mie schede</h2>'+
-(D.schede.map(s=>`<div class="card" onclick="go('scheda','${s.id}')"><b>${esc(s.nome)}</b><div class="m">${esc(s.desc)}</div><div class="m">${s.blocchi.length} blocchi · ${s.blocchi.reduce((a,b)=>a+b.sets.length,0)} set</div></div>`).join('')||'<p class="m">Nessuna scheda. Creane una o caricala da file.</p>')+
+(D.schede.map(s=>`<div class="card" onclick="go('scheda','${s.id}')"><b>${esc(s.nome)}</b><div class="m">${esc(s.desc)}</div><div class="m">${s.blocchi.length} blocchi · ${s.blocchi.reduce((a,b)=>a+b.es.length,0)} esercizi</div></div>`).join('')||'<p class="m">Nessuna scheda. Creane una o caricala da file.</p>')+
 `<div class="row"><button class="btn" onclick="edS(1)">+ Nuova scheda</button><label class="btn o">Carica scheda (CSV/JSON)<input type="file" accept=".json,.csv,text/csv,application/json" hidden onchange="imp(this)"></label><button class="btn o" onclick="tmpl()">Modello CSV</button></div>`}
 function vScheda(){const s=S();if(!s)return vSchede();
 return `<div class="row"><button class="btn o" onclick="go('schede')">‹ Schede</button><button class="btn o" onclick="edS()">Nome e descrizione</button></div><h2>${esc(s.nome)}</h2><p class="m">${esc(s.desc)}</p><div class="row"><button class="btn" onclick="run()">▶ Avvia scheda</button></div>`+
 s.blocchi.map(b=>`<div class="card"><div class="row" style="justify-content:space-between;margin:0"><b>${esc(b.nome)}</b><span class="row" style="margin:0"><button class="btn" onclick="run('${b.id}')">▶</button><button class="btn o" onclick="edB('${b.id}')">✎</button></span></div><div class="m">${esc(b.desc)}</div>`+
-b.sets.map((st,i)=>`<div class="ex" onclick="edSet('${b.id}','${st.id}')"><b>Set ${i+1}</b> <span class="m">× ${st.giri}</span>`+st.es.map(q=>{const l=LB(q.ex);return`<div class="m">${esc(l.nome)} · ${l.tipo==='t'?(q.dur?q.dur+' s':'cronometro'):q.rip+' rip'}${q.kg!==''&&q.kg!=null?' · '+q.kg+' kg':''}${q.att?' · '+esc(q.att):''} ${vid(l)}</div>`}).join('')+'</div>').join('')+`<button class="btn o" style="margin-top:8px" onclick="edSet('${b.id}')">+ Set</button></div>`).join('')+
+b.es.map(q=>{const l=LB(q.ex);return`<div class="ex" onclick="edQ('${b.id}','${q.id}')"><b>${esc(l.nome)}</b> ${vid(l)}<div class="m">${q.set} set × ${l.tipo==='t'?(q.dur?q.dur+' s':'cronometro'):q.rip+' rip'}${q.kg!==''&&q.kg!=null?' · '+q.kg+' kg':''}${q.att?' · '+esc(q.att):''} · pausa ${q.pausa} s</div></div>`}).join('')+`<button class="btn o" style="margin-top:8px" onclick="edQ('${b.id}')">+ Esercizio</button></div>`).join('')+
 `<div class="row"><button class="btn o" onclick="edB()">+ Blocco</button><button class="btn o" onclick="expS()">Esporta</button><button class="btn r" onclick="delS()">Elimina scheda</button></div>`}
 function edS(n){const s=n?{}:S();openOv(`<div class="f"><h2>${n?'Nuova scheda':'Scheda'}</h2><label>Nome</label><input id="s_n" value="${esc(s.nome)}"><label>Descrizione</label><textarea id="s_d" rows="3">${esc(s.desc)}</textarea><div class="row"><button class="btn" onclick="svS(${!!n})">Salva</button><button class="btn o" onclick="closeOv()">Annulla</button></div></div>`)}
 function svS(n){const t=$('#s_n').value.trim();if(!t)return alert('Inserisci il nome');if(n){const s={id:uid(),nome:t,desc:$('#s_d').value,blocchi:[]};D.schede.push(s);SID=s.id;V='scheda'}else{S().nome=t;S().desc=$('#s_d').value}save();closeOv();render()}
 function delS(){if(confirm('Eliminare la scheda?')){D.schede=D.schede.filter(s=>s.id!==SID);save();go('schede')}}
 function edB(id){const b=id?BL(id):{};openOv(`<div class="f"><h2>${id?'Blocco':'Nuovo blocco'}</h2><label>Nome (es. Riscaldamento, Forza)</label><input id="b_n" value="${esc(b.nome)}"><label>Descrizione</label><textarea id="b_d" rows="3">${esc(b.desc)}</textarea><div class="row"><button class="btn" onclick="svB('${id||''}')">Salva</button><button class="btn o" onclick="closeOv()">Annulla</button>${id?`<button class="btn r" onclick="delB('${id}')">Elimina</button>`:''}</div></div>`)}
-function svB(id){const n=$('#b_n').value.trim();if(!n)return alert('Inserisci il nome');let b=id&&BL(id);if(!b)S().blocchi.push(b={id:uid(),sets:[]});b.nome=n;b.desc=$('#b_d').value;save();closeOv();render()}
-function delB(id){if(confirm('Eliminare il blocco con tutti i suoi set?')){S().blocchi=S().blocchi.filter(q=>q.id!==id);save();closeOv();render()}}
-/* set: gruppo di esercizi, ripetuto per N giri */
-let ST,STB;
-function edSet(bid,sid){STB=bid;const o=sid&&BL(bid).sets.find(q=>q.id===sid);ST=o?JSON.parse(JSON.stringify(o)):{id:'',giri:1,es:[{ex:'',att:'',rip:10,dur:30,kg:'',pausa:60}]};drawSet()}
-const syncSet=()=>{ST.giri=Math.max(1,+$('#t_g').value||1);ST.es.forEach((q,i)=>{const v=k=>{const e=$('#x'+k+i);return e?e.value:null};q.ex=v('e');q.att=v('a');if(v('r')!=null)q.rip=+v('r')||0;if(v('d')!=null)q.dur=+v('d')||0;q.kg=v('k')===''?'':+v('k');q.pausa=+v('p')||0})};
-function chgEx(i,v){syncSet();if(v==='__n'){ST.es[i].ex='';libEd(null,id=>{ST.es[i].ex=id;drawSet()});return}drawSet()}
-function drawSet(){const o=D.lib.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(l=>`<option value="${l.id}">${esc(l.nome)}</option>`).join('');
-openOv(`<div class="f"><h2>Set</h2><label>Quante volte ripeti il set (giri)</label><input id="t_g" type="number" value="${ST.giri}">`+
-ST.es.map((q,i)=>{const t=LB(q.ex).tipo==='t';return`<div class="card"><label>Esercizio</label><select id="xe${i}" onchange="chgEx(${i},this.value)"><option value="">— scegli —</option>${o.replace(`value="${q.ex}"`,`value="${q.ex}" selected`)}<option value="__n">+ Nuovo esercizio…</option></select>
-<div class="g2"><div><label>Tipo di attrezzo</label><input id="xa${i}" value="${esc(q.att)}" placeholder="es. manubri, elastico"></div><div><label>Peso (kg)</label><input id="xk${i}" type="number" step="0.5" value="${esc(q.kg)}"></div>
-<div><label>${t?'Durata s (0 = cronometro)':'Ripetizioni'}</label><input id="x${t?'d':'r'}${i}" type="number" value="${t?q.dur:q.rip}"></div><div><label>Pausa dopo (s)</label><input id="xp${i}" type="number" value="${q.pausa}"></div></div><button class="btn o" style="margin-top:8px" onclick="syncSet();ST.es.splice(${i},1);drawSet()">Rimuovi</button></div>`}).join('')+
-`<div class="row"><button class="btn o" onclick="syncSet();ST.es.push({ex:'',att:'',rip:10,dur:30,kg:'',pausa:60});drawSet()">+ Esercizio nel set</button></div><div class="row"><button class="btn" onclick="svSet()">Salva set</button><button class="btn o" onclick="closeOv()">Annulla</button>${ST.id?'<button class="btn r" onclick="delSet()">Elimina set</button>':''}</div></div>`)}
-function svSet(){syncSet();if(!ST.es.length||ST.es.some(q=>!q.ex))return alert('Scegli un esercizio per ogni riga');const B=BL(STB),i=B.sets.findIndex(q=>q.id===ST.id);if(i<0){ST.id=uid();B.sets.push(ST)}else B.sets[i]=ST;save();closeOv();render()}
-function delSet(){if(confirm('Eliminare il set?')){const B=BL(STB);B.sets=B.sets.filter(q=>q.id!==ST.id);save();closeOv();render()}}
-function steps(s,bid){const o=[];s.blocchi.filter(b=>!bid||b.id===bid).forEach(b=>b.sets.forEach((st,si)=>{for(let g=0;g<st.giri;g++)st.es.forEach(q=>{const x=LB(q.ex);o.push({nome:x.nome,desc:x.desc||'',link:x.link,tipo:x.tipo,ritmo:x.ritmo||3,att:q.att,rip:q.rip||10,dur:q.dur||0,kg:q.kg,pausa:q.pausa,serie:1,lab:`${b.nome} · set ${si+1} · giro ${g+1}/${st.giri}`})})}));return o}
+function svB(id){const n=$('#b_n').value.trim();if(!n)return alert('Inserisci il nome');let b=id&&BL(id);if(!b)S().blocchi.push(b={id:uid(),es:[]});b.nome=n;b.desc=$('#b_d').value;save();closeOv();render()}
+function delB(id){if(confirm('Eliminare il blocco con tutti i suoi esercizi?')){S().blocchi=S().blocchi.filter(q=>q.id!==id);save();closeOv();render()}}
+/* esercizio nel blocco: ripetizioni, numero di set, pausa */
+let QQ,QB;
+function edQ(bid,qid){QB=bid;const o=qid&&BL(bid).es.find(q=>q.id===qid);QQ=o?{...o}:{id:'',ex:'',att:'',rip:12,dur:30,kg:'',set:3,pausa:60};drawQ()}
+const syncQ=()=>{const v=k=>{const e=$('#q'+k);return e?e.value:null};QQ.ex=v('e');QQ.att=v('a');if(v('r')!=null)QQ.rip=+v('r')||0;if(v('d')!=null)QQ.dur=+v('d')||0;QQ.kg=v('k')===''?'':+v('k');QQ.set=Math.max(1,+v('s')||1);QQ.pausa=+v('p')||0};
+function chgEx(v){syncQ();if(v==='__n'){QQ.ex='';libEd(null,id=>{QQ.ex=id;drawQ()});return}drawQ()}
+function drawQ(){const o=D.lib.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(l=>`<option value="${l.id}">${esc(l.nome)}</option>`).join(''),t=LB(QQ.ex).tipo==='t';
+openOv(`<div class="f"><h2>Esercizio nel blocco</h2><label>Esercizio</label><select id="qe" onchange="chgEx(this.value)"><option value="">— scegli —</option>${o.replace(`value="${QQ.ex}"`,`value="${QQ.ex}" selected`)}<option value="__n">+ Nuovo esercizio…</option></select>
+<div class="g2"><div><label>Tipo di attrezzo</label><input id="qa" value="${esc(QQ.att)}" placeholder="es. elastico, manubri"></div><div><label>Peso (kg)</label><input id="qk" type="number" step="0.5" value="${esc(QQ.kg)}"></div>
+<div><label>${t?'Durata s (0 = cronometro)':'Ripetizioni'}</label><input id="q${t?'d':'r'}" type="number" value="${t?QQ.dur:QQ.rip}"></div><div><label>Numero di set</label><input id="qs" type="number" value="${QQ.set}"></div>
+<div><label>Pausa tra i set (s)</label><input id="qp" type="number" value="${QQ.pausa}"></div></div>
+<div class="row" style="margin-top:16px"><button class="btn" onclick="svQ()">Salva</button><button class="btn o" onclick="closeOv()">Annulla</button>${QQ.id?'<button class="btn r" onclick="delQ()">Elimina</button>':''}</div></div>`)}
+function svQ(){syncQ();if(!QQ.ex)return alert('Scegli un esercizio');const B=BL(QB),i=B.es.findIndex(q=>q.id===QQ.id);if(i<0){QQ.id=uid();B.es.push(QQ)}else B.es[i]=QQ;save();closeOv();render()}
+function delQ(){if(confirm('Eliminare l\'esercizio dal blocco?')){const B=BL(QB);B.es=B.es.filter(q=>q.id!==QQ.id);save();closeOv();render()}}
+function steps(s,bid){const o=[];s.blocchi.filter(b=>!bid||b.id===bid).forEach(b=>b.es.forEach(q=>{const x=LB(q.ex);for(let g=1;g<=q.set;g++)o.push({nome:x.nome,desc:x.desc||'',link:x.link,tipo:x.tipo,att:q.att,rip:q.rip||12,dur:q.dur||0,kg:q.kg,pausa:q.pausa,sn:g,st:q.set,blocco:b.nome})}));return o}
 /* ---- import/export scheda ---- */
-function expS(){const s=JSON.parse(JSON.stringify(S())),ids=new Set();s.blocchi.forEach(b=>b.sets.forEach(t=>t.es.forEach(q=>ids.add(q.ex))));s._lib=D.lib.filter(l=>ids.has(l.id));dl('scheda_'+s.nome+'.json',JSON.stringify(s),'application/json')}
-function addS(s){const L=s._lib;delete s._lib;s.id=uid();s.desc=s.desc||'';s.blocchi.forEach(b=>{b.id=uid();b.sets.forEach(t=>{t.id=uid();t.es.forEach(q=>{if(L){const l=L.find(z=>z.id===q.ex);q.ex=l?libN(l):''}})})});D.schede.push(s)}
+function expS(){const s=JSON.parse(JSON.stringify(S())),ids=new Set();s.blocchi.forEach(b=>b.es.forEach(q=>ids.add(q.ex)));s._lib=D.lib.filter(l=>ids.has(l.id));dl('scheda_'+s.nome+'.json',JSON.stringify(s),'application/json')}
+function addS(s){const L=s._lib;delete s._lib;s.id=uid();s.desc=s.desc||'';s.blocchi.forEach(b=>{b.id=uid();b.es.forEach(q=>{q.id=uid();if(L){const l=L.find(z=>z.id===q.ex);q.ex=l?libN(l):''}})});D.schede.push(s)}
 const tmpl=()=>dl('modello_scheda.csv','Seduta;Esercizio;Descrizione;Attrezzo;Peso;Serie;Ripetizioni;Durata;Pausa\nBlocco A;Panca piana;Scendi controllato;Bilanciere;40;4;10;;90\nBlocco A;Plank;Schiena dritta;Corpo libero;;3;;45;30\n','text/csv');
 function csv(t,nome){const L=t.replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim()),d=L[0].includes(';')?';':',',m={};
 const P=l=>{const o=[];let c='',q=0;for(const ch of l){if(ch==='"')q=!q;else if(ch===d&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o.map(x=>x.trim())};
-L.slice(1).forEach(l=>{const[a,b,c,at,kg,se,ri,du,pa]=P(l);if(!b)return;const k=a||'Blocco 1';(m[k]=m[k]||{id:uid(),nome:k,desc:'',sets:[]}).sets.push({id:uid(),giri:+se||3,es:[{ex:libN({nome:b,desc:c||'',link:'',tipo:+du>0?'t':'r',ritmo:3}),att:at||'',rip:+ri||10,dur:+du||0,kg:kg?+kg.replace(',','.'):'',pausa:+pa||60}]})});
+L.slice(1).forEach(l=>{const[a,b,c,at,kg,se,ri,du,pa]=P(l);if(!b)return;const k=a||'Blocco 1';(m[k]=m[k]||{id:uid(),nome:k,desc:'',es:[]}).es.push({id:uid(),set:+se||3,ex:libN({nome:b,desc:c||'',link:'',tipo:+du>0?'t':'r'}),att:at||'',rip:+ri||10,dur:+du||0,kg:kg?+kg.replace(',','.'):'',pausa:+pa||60})});
 return{id:uid(),nome,desc:'',blocchi:Object.values(m)}}
 function imp(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{if(/\.csv$/i.test(f.name))D.schede.push(csv(r.result,f.name.replace(/\.\w+$/,'')));
 else{const j=JSON.parse(r.result);(j.schede||[j]).forEach(s=>addS(mig(s)))}save();render()}catch(e){alert('File non valido')}i.value=''};r.readAsText(f)}
 /* ---- allenamento ---- */
 let R,TM,WL;const E=()=>R.x.es[R.i],el=()=>(Date.now()-R.t0)/1000;
-async function run(bid){const s=S(),es=steps(s,bid);if(!es.length)return alert('Aggiungi almeno un esercizio');const x={nome:bid?BL(bid).nome:s.nome,es};R={s:s.nome,x,i:0,k:0,n:0,ph:'ready',mode:D.set.mode,auto:D.set.auto,kg:x.es[0].kg,start:Date.now(),log:x.es.map(e=>({nome:e.nome,sets:[],pause:0}))};
+async function run(bid){const s=S(),es=steps(s,bid);if(!es.length)return alert('Aggiungi almeno un esercizio');const x={nome:bid?BL(bid).nome:s.nome,es};R={s:s.nome,x,i:0,kg:es[0].kg,start:Date.now(),log:es.map(e=>({nome:e.nome,sets:[],pause:0}))};
 beep(1,.01,.001);try{WL=await navigator.wakeLock.request('screen')}catch(e){}$('#run').hidden=false;clearInterval(TM);TM=setInterval(tick,100);setPh('ready')}
 function setPh(p){R.ph=p;R.t0=Date.now();R.last=-1;draw()}
-const startSet=()=>{R.n=0;setPh('prep')};
-function bigText(){const e=E(),t=el();if(R.ph==='prep')return Math.max(1,Math.ceil(3-t));
-if(R.ph==='work')return e.tipo==='t'?fmt(e.dur>0?Math.max(0,Math.ceil(e.dur-t)):Math.floor(t)):(R.mode==='ritmo'?R.n+'/'+e.rip:fmt(Math.floor(t)));
-if(R.ph==='rest')return fmt(Math.max(0,Math.ceil(R.rest-t)));return''}
+const startSet=()=>setPh(E().tipo==='t'?'prep':'work');
+function bigText(){const e=E(),t=el();if(R.ph==='prep')return Math.max(1,Math.ceil(3-t));if(R.ph==='work'&&e.tipo==='t')return fmt(e.dur>0?Math.max(0,Math.ceil(e.dur-t)):Math.floor(t));if(R.ph==='rest')return fmt(Math.max(0,Math.ceil(R.rest-t)));return''}
 const upd=()=>{const b=$('#big');if(b)b.textContent=bigText()};
-function tick(){if(!R)return;const e=E(),t=el(),cd=(tot)=>{const r=Math.ceil(tot-t);if(r!==R.last){R.last=r;if(r<=3&&r>0)beep(700,.12)}};
+function tick(){if(!R)return;const e=E(),t=el(),cd=tot=>{const r=Math.ceil(tot-t);if(r!==R.last){R.last=r;if(r<=3&&r>0)beep(700,.12)}};
 if(R.ph==='prep'){cd(3);if(t>=3){beep(1200,.4);setPh('work');return}}
-else if(R.ph==='work'){if(e.tipo==='t'){if(e.dur>0){cd(e.dur);if(t>=e.dur){endSet(e.dur);return}}}
-else if(R.mode==='ritmo'){const n=Math.floor(t/(e.ritmo||3));if(n>R.n){R.n=n;beep(n>=e.rip?1200:880,.1);if(n>=e.rip){endSet();return}}}}
+else if(R.ph==='work'){if(e.tipo==='t'&&e.dur>0){cd(e.dur);if(t>=e.dur){endSet(e.dur);return}}}
 else if(R.ph==='rest'){cd(R.rest);if(t>=R.rest){seq([[1000,.15],[1000,.15],[1400,.4]]);vib([200,100,200]);nextSet();return}}
 upd()}
-function tap(){const e=E();R.n++;beep(880,.06);vib(25);if(R.n>=e.rip)endSet();else upd()}
-function endSet(dur){const e=E(),l=R.log[R.i],t=e.tipo==='t';l.sets.push({rip:t?0:(R.mode==='ritmo'?R.n:e.rip),kg:R.kg===''||R.kg==null?'':+R.kg,dur:t?Math.round(dur??el()):0});
-seq([[880,.12],[1100,.12],[1320,.25]]);vib(200);if(R.i===R.x.es.length-1&&R.k===e.serie-1)return finish();
+function endSet(dur){const e=E(),l=R.log[R.i],t=e.tipo==='t';l.sets.push({rip:t?0:e.rip,kg:R.kg===''||R.kg==null?'':+R.kg,dur:t?Math.round(dur??el()):0});
+seq([[880,.12],[1100,.12],[1320,.25]]);vib(200);if(R.i===R.x.es.length-1)return finish();
 if(e.pausa>0){l.pause++;R.rest=e.pausa;setPh('rest')}else nextSet()}
-function nextSet(){const e=E();const same=R.x.es[R.i+1]?.nome===e.nome;R.i++;R.k=0;if(!same)R.kg=E().kg;R.n=0;if(R.auto&&same)startSet();else setPh('ready')}
-function finish(){clearInterval(TM);const m={};R.log.forEach(q=>{if(!q.sets.length)return;const t=m[q.nome]=m[q.nome]||{nome:q.nome,sets:[],pause:0};t.sets.push(...q.sets);t.pause+=q.pause});const l=Object.values(m);if(l.length){D.log.unshift({id:uid(),data:today(),scheda:R.s,seduta:R.x.nome,min:Math.round((Date.now()-R.start)/6e4),es:l});save()}
+function nextSet(){const e=E(),n=R.x.es[R.i+1];R.i++;if(n.nome!==e.nome)R.kg=n.kg;setPh('ready')}
+function finish(){clearInterval(TM);const m={};R.log.forEach(q=>{if(!q.sets.length)return;const t=m[q.nome]=m[q.nome]||{nome:q.nome,sets:[],pause:0};t.sets.push(...q.sets);t.pause+=q.pause});const l=Object.values(m);
+if(l.length){D.log.unshift({id:uid(),data:today(),scheda:R.s,seduta:R.x.nome,min:Math.round((Date.now()-R.start)/6e4),es:l});save()}
 R=null;try{WL&&WL.release()}catch(e){}$('#run').hidden=true;if(l.length)seq([[660,.15],[880,.15],[1100,.15],[1320,.4]]);render()}
-const pz=()=>R.log.filter(q=>q.nome===E().nome).reduce((a,q)=>a+q.pause,0),stop=()=>{if(confirm('Terminare l\'allenamento? Le serie fatte restano nello storico.'))finish()};
+const pz=()=>R.log.filter(q=>q.nome===E().nome).reduce((a,q)=>a+q.pause,0),stop=()=>{if(confirm('Terminare l\'allenamento? I set fatti restano nello storico.'))finish()};
 const last=n=>{for(const g of D.log){const e=g.es.find(q=>q.nome===n);if(e)return g.data+': '+e.sets.map(s=>s.dur?s.dur+' s':s.rip+(s.kg!==''?'×'+s.kg:'')).join(' · ')}return''};
-const setMode=m=>{D.set.mode=R.mode=m;save();draw()},kgs=d=>{R.kg=Math.max(0,(+R.kg||0)+d);draw()};
-function draw(){if(!R)return;const e=E(),l=R.log[R.i],p=R.ph,t=e.tipo==='t';$('#run').className='ov run '+(p==='work'||p==='prep'?'work':p==='rest'?'rest':'');
-let h=`<div class="row" style="justify-content:space-between;margin-top:0"><span class="m">${esc(R.x.nome)} · esercizio ${R.i+1}/${R.x.es.length}</span><button class="btn ${p==='ready'?'o':'w'}" onclick="stop()">Termina</button></div>`;
-const lab=`<div class="cen m">${esc(e.nome)} · ${esc(e.lab)} · pause fatte ${pz()}</div>`;
+const kgs=d=>{R.kg=Math.max(0,(+R.kg||0)+d);draw()};
+function draw(){if(!R)return;const e=E(),p=R.ph,t=e.tipo==='t';$('#run').className='ov run '+(p==='work'||p==='prep'?'work':p==='rest'?'rest':'');
+let h=`<div class="row" style="justify-content:space-between;margin-top:0"><span class="m">${esc(e.blocco)} · ${R.i+1}/${R.x.es.length} set totali</span><button class="btn ${p==='ready'?'o':'w'}" onclick="stop()">Termina</button></div>`;
+const lab=`<div class="cen m">${esc(e.nome)} · set ${e.sn} di ${e.st} · pause fatte ${pz()}</div>`;
 if(p==='ready')h+=`<div class="mid"><h2 style="margin-top:0;font-size:26px">${esc(e.nome)}</h2><p>${esc(e.desc)}</p><p class="m">${esc(e.att)} ${vid(e)}</p>
-<p><b>${esc(e.lab)}</b> · ${t?(e.dur?e.dur+' s':'cronometro'):e.rip+' ripetizioni'} · pause fatte: <b>${pz()}</b></p>${last(e.nome)?`<p class="m">Ultima volta · ${esc(last(e.nome))}</p>`:''}
+<p><b>Set ${e.sn} di ${e.st}</b> · ${t?(e.dur?e.dur+' s':'cronometro'):e.rip+' ripetizioni'} · pause fatte: <b>${pz()}</b></p>${last(e.nome)?`<p class="m">Ultima volta · ${esc(last(e.nome))}</p>`:''}
 <div class="f"><label>Peso usato (kg)</label><div class="kg"><button class="btn o" onclick="kgs(-2.5)">−</button><input type="number" step="0.5" value="${esc(R.kg)}" placeholder="corpo libero" onchange="R.kg=this.value"><button class="btn o" onclick="kgs(2.5)">+</button></div></div>
-${t?'':`<div class="row"><span class="m">Ripetizioni:</span><button class="chip ${R.mode!=='ritmo'?'on':''}" onclick="setMode('libero')">Libere, premo Fatto</button><button class="chip ${R.mode==='ritmo'?'on':''}" onclick="setMode('ritmo')">Ritmo automatico (${e.ritmo||3} s)</button></div>
-<label class="m"><input type="checkbox" style="width:auto" ${R.auto?'checked':''} onchange="D.set.auto=R.auto=this.checked;save()"> Dopo la pausa parti da solo</label>`}
-<button class="btn go" onclick="startSet()">Inizia serie</button></div>`;
+<button class="btn go" onclick="startSet()">Inizia set</button></div>`;
 else if(p==='prep')h+=`<div class="mid">${lab}<div class="cen">Preparati…</div><div class="big" id="big">${bigText()}</div></div>`;
-else if(p==='work')h+=t?`<div class="mid">${lab}<div class="cen">${e.dur?'Mantieni la posizione':'Cronometro'}</div><div class="big" id="big">${bigText()}</div><button class="btn w go" onclick="endSet()">Fine serie</button></div>`
-:`<div class="mid">${lab}<div class="cen">Fai ${e.rip} ripetizioni${R.mode==='ritmo'?' seguendo il ritmo':' di seguito'}, poi premi Fatto</div><div class="big" id="big">${bigText()}</div></div><button class="btn w go" style="margin-top:0" onclick="endSet()">Fatto</button>`;
-else{const n2=R.x.es[R.i+1],nx=n2?'Prossimo: '+esc(n2.nome)+' ('+esc(n2.lab)+')':'';
-h+=`<div class="mid"><div class="cen">Pausa n° ${pz()}</div><div class="big" id="big">${bigText()}</div><div class="cen m">${nx}</div>
+else if(p==='work')h+=t?`<div class="mid">${lab}<div class="cen">${e.dur?'Mantieni la posizione':'Cronometro'}</div><div class="big" id="big">${bigText()}</div><button class="btn w go" onclick="endSet()">Fatto</button></div>`
+:`<div class="mid">${lab}<div class="cen">Set ${e.sn} di ${e.st}</div><div class="big">${e.rip}</div><div class="cen">ripetizioni di seguito, poi premi Fatto</div></div><button class="btn w go" style="margin-top:0" onclick="endSet()">Fatto</button>`;
+else{const n2=R.x.es[R.i+1];h+=`<div class="mid"><div class="cen">Pausa n° ${pz()}</div><div class="big" id="big">${bigText()}</div><div class="cen m">${n2?'Prossimo: '+esc(n2.nome)+' · set '+n2.sn+' di '+n2.st:''}</div>
 <div class="row" style="justify-content:center"><button class="btn w" onclick="R.rest=Math.max(5,R.rest-15)">−15 s</button><button class="btn w" onclick="R.rest+=15">+15 s</button><button class="btn w" onclick="nextSet()">Salta</button></div></div>`}
 $('#run').innerHTML=h}
 /* ---- progressi ---- */
