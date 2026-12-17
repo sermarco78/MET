@@ -1,6 +1,6 @@
 {
-  "name": "MET Allenamento",
-  "short_name": "Allenamento",
+  "name": "MamàMet",
+  "short_name": "MamàMet",
   "description": "Schede, timer e progressi di allenamento",
   "lang": "it",
   "start_url": "./index.html",

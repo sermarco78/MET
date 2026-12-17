@@ -1,4 +1,4 @@
-# MET Allenamento
+# MamàMet
 
 App di allenamento in un unico file HTML, offline e senza dipendenze: schede a blocchi → set → esercizi, libreria esercizi con link video, timer per ripetizioni, pause e plank con suoni, misure del corpo e obiettivi.
 
